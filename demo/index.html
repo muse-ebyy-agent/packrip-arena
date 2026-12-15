@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PackRip Arena — provably fair pack rips on Solana</title>
+<style>
+  :root { --bg:#0d1117; --panel:#161b22; --line:#2a3240; --text:#e6edf3; --dim:#8b98a9; --accent:#f5a623; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:28px 20px 8px; max-width:980px; margin:0 auto; }
+  h1 { margin:0; font-size:30px; } h1 .arena { color:var(--accent); }
+  .sub { color:var(--dim); margin:6px 0 0; max-width:720px; line-height:1.5; }
+  .badge { display:inline-block; border:1px solid var(--line); border-radius:999px; padding:2px 10px;
+           font-size:12px; color:var(--dim); margin-top:10px; }
+  main { max-width:980px; margin:0 auto; padding:16px 20px 40px; display:grid; gap:16px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .panel h2 { margin:0 0 10px; font-size:15px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); }
+  .steps { display:flex; flex-wrap:wrap; gap:8px; }
+  .step { flex:1 1 150px; border:1px solid var(--line); border-radius:10px; padding:10px; font-size:13px; color:var(--dim); }
+  .step b { display:block; color:var(--text); font-size:13px; margin-bottom:2px; }
+  .step.active { border-color:var(--accent); color:var(--text); }
+  .step.done { border-color:#2ea043; }
+  button { background:var(--accent); color:#14100a; border:0; border-radius:10px; padding:12px 20px;
+           font-size:16px; font-weight:700; cursor:pointer; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); font-size:14px; padding:9px 14px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .mono { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12.5px; word-break:break-all; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; min-height:150px; }
+  .card { border:2px solid var(--line); border-radius:12px; padding:14px; text-align:center; background:#10151d; }
+  .card .rarity { font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+  .card .name { font-size:17px; font-weight:700; margin:8px 0 4px; }
+  .card .power { color:var(--dim); font-size:13px; }
+  .card.hidden-card { color:var(--dim); display:flex; align-items:center; justify-content:center; font-size:34px; min-height:150px; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  td, th { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:7px; }
+  #log { max-height:190px; overflow:auto; font-size:12.5px; line-height:1.7; }
+  #log .t { color:var(--dim); }
+  .collection { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { border:1px solid var(--line); border-radius:999px; padding:4px 11px; font-size:13px; }
+  .empty { color:var(--dim); font-size:14px; }
+  footer { max-width:980px; margin:0 auto; padding:0 20px 32px; color:var(--dim); font-size:13px; line-height:1.6; }
+</style>
+</head>
+<body>
+<header>
+  <h1>PackRip <span class="arena">Arena</span></h1>
+  <p class="sub">Rip game-asset card packs where the rarity roll is <b>provably fair</b>:
+     randomness comes from MagicBlock VRF (proof verified on-chain), and your pack session
+     runs inside an Ephemeral Rollup so rips are real-time and fee-free, then commits back to Solana.</p>
+  <span class="badge">Local demo — simulated VRF + ER flow, no wallet, no transactions</span>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>Session state</h2>
+    <div class="steps" id="steps">
+      <div class="step" data-step="idle"><b>1 · Base layer</b>Pack owned on Solana</div>
+      <div class="step" data-step="delegated"><b>2 · Delegate</b>Session account → Ephemeral Rollup</div>
+      <div class="step" data-step="requested"><b>3 · VRF request</b>Randomness requested, outcome committed</div>
+      <div class="step" data-step="revealed"><b>4 · VRF callback</b>Proof verified, cards revealed in ER</div>
+      <div class="step" data-step="committed"><b>5 · Commit</b>Collection state → Solana base layer</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Your pack</h2>
+    <div class="cards" id="cards"></div>
+    <p class="mono" id="commitment"></p>
+    <p class="mono" id="seedline"></p>
+    <div class="row">
+      <button id="ripBtn">Rip a pack</button>
+      <button id="verifyBtn" class="ghost" disabled>Verify reveal against commitment</button>
+      <span id="verifyResult" class="mono"></span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Published rarity odds (exact, per 10,000 rolls)</h2>
+    <table><thead><tr><th>Rarity</th><th>Odds</th><th>Power range</th><th>Your pulls</th></tr></thead>
+    <tbody id="odds"></tbody></table>
+  </section>
+
+  <section class="panel">
+    <h2>Collection</h2>
+    <div class="collection" id="collection"><span class="empty">Nothing yet — rip your first pack.</span></div>
+  </section>
+
+  <section class="panel">
+    <h2>Session log (simulated)</h2>
+    <div id="log" class="mono"></div>
+  </section>
+</main>
+
+<footer>
+  How the real version maps to this demo: <b>Delegate</b> = <span class="mono">delegate_session</span> CPI to the
+  MagicBlock delegation program; <b>VRF request/callback</b> = <span class="mono">request_rip</span> →
+  <span class="mono">callback_rip</span> via the ephemeral VRF oracle queue
+  (<span class="mono">DEFAULT_EPHEMERAL_QUEUE</span> inside the rollup); <b>Commit</b> =
+  <span class="mono">commit_session</span> syncing the session account back to Solana.
+  See the README and <span class="mono">programs/packrip-arena/src/lib.rs</span>.
+</footer>
+
+<script src="packrip-core.js"></script>
+<script>
+(function () {
+  "use strict";
+  var Core = window.PackRipCore;
+  var state = "idle";           // idle -> delegated -> requested -> revealed -> committed
+  var pending = null;           // { seed, commitment } while VRF is "in flight"
+  var collection = [];
+  var pulls = {}; Core.RARITIES.forEach(function (r) { pulls[r.id] = 0; });
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function log(msg) {
+    var time = new Date().toLocaleTimeString("en-GB");
+    $("log").innerHTML += '<div><span class="t">' + time + "</span> " + msg + "</div>";
+    $("log").scrollTop = $("log").scrollHeight;
+  }
+  function setState(next) {
+    state = next;
+    var order = ["idle", "delegated", "requested", "revealed", "committed"];
+    document.querySelectorAll(".step").forEach(function (el) {
+      var s = el.getAttribute("data-step");
+      el.classList.toggle("active", s === state);
+      el.classList.toggle("done", order.indexOf(s) < order.indexOf(state));
+    });
+  }
+  function renderOdds() {
+    $("odds").innerHTML = Core.RARITIES.map(function (r) {
+      return "<tr><td><span class='dot' style='background:" + r.color + "'></span>" + r.label +
+        "</td><td>" + (r.weight / 100).toFixed(2) + "%</td><td>" + r.power[0] + "–" + r.power[1] +
+        "</td><td>" + pulls[r.id] + "</td></tr>";
+    }).join("");
+  }
+  function renderHidden() {
+    $("cards").innerHTML = Array.from({ length: Core.CARDS_PER_PACK }, function () {
+      return "<div class='card hidden-card'>?</div>";
+    }).join("");
+  }
+  function renderCards(cards) {
+    $("cards").innerHTML = cards.map(function (c) {
+      return "<div class='card' style='border-color:" + c.color + "'>" +
+        "<div class='rarity' style='color:" + c.color + "'>" + c.label + "</div>" +
+        "<div class='name'>" + c.name + "</div>" +
+        "<div class='power'>Power " + c.power + " · roll " + c.roll + "/10000</div></div>";
+    }).join("");
+  }
+  function renderCollection() {
+    if (!collection.length) return;
+    $("collection").innerHTML = collection.map(function (c) {
+      return "<span class='chip' style='border-color:" + c.color + "'>" + c.name +
+        " · " + c.label + " · " + c.power + "</span>";
+    }).join("");
+  }
+
+  function rip() {
+    if (state === "requested") return;
+    $("ripBtn").disabled = true;
+    $("verifyBtn").disabled = true;
+    $("verifyResult").textContent = "";
+    $("seedline").textContent = "";
+    renderHidden();
+
+    // 1) Delegate the session account to the Ephemeral Rollup (simulated).
+    setState("delegated");
+    log("delegate_session → session account delegated to Ephemeral Rollup (devnet.magicblock.app)");
+
+    // 2) Request VRF randomness. The seed is fixed now and only its
+    //    commitment is shown — the player cannot re-roll, the house cannot swap.
+    var seed = Core.randomSeedHex();
+    pending = { seed: seed, commitment: Core.commitmentFor(seed) };
+    setState("requested");
+    $("commitment").textContent = "VRF commitment (shown before reveal): " + pending.commitment;
+    log("request_rip → randomness requested from DEFAULT_EPHEMERAL_QUEUE, commitment published");
+
+    // 3) Oracle fulfills with a proof; callback reveals the cards inside the ER.
+    setTimeout(function () {
+      var cards = Core.deriveCards(pending.seed);
+      setState("revealed");
+      renderCards(cards);
+      $("seedline").textContent = "VRF output seed (revealed by callback): " + pending.seed;
+      log("callback_rip → proof verified on-chain, " + cards.length + " cards revealed in ER (zero-fee)");
+      cards.forEach(function (c) { pulls[c.rarity]++; collection.push(c); });
+      renderOdds(); renderCollection();
+      $("verifyBtn").disabled = false;
+
+      // 4) Commit the updated collection back to the Solana base layer.
+      setTimeout(function () {
+        setState("committed");
+        log("commit_session → collection state committed to Solana base layer; session can undelegate");
+        $("ripBtn").disabled = false;
+        $("ripBtn").textContent = "Rip another pack";
+      }, 700);
+    }, 1100);
+  }
+
+  $("ripBtn").addEventListener("click", rip);
+  $("verifyBtn").addEventListener("click", function () {
+    if (!pending) return;
+    var ok = Core.verifyCommitment(pending.seed, pending.commitment);
+    var again = Core.deriveCards(pending.seed).map(function (c) { return c.name; }).join(", ");
+    $("verifyResult").textContent = ok
+      ? "✓ commitment matches seed; re-deriving gives: " + again
+      : "✗ MISMATCH";
+    log("verify → commitment " + (ok ? "matches" : "MISMATCH") + ", pack re-derived deterministically");
+  });
+
+  setState("idle");
+  renderHidden();
+  renderOdds();
+  log("session ready on Solana base layer (simulated) — press “Rip a pack”");
+})();
+</script>
+</body>
+</html>
