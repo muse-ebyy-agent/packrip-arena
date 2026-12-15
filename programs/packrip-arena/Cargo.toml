@@ -1,0 +1,24 @@
+[package]
+name = "packrip-arena"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "packrip_arena"
+
+[features]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+cpi = ["no-entrypoint"]
+default = []
+idl-build = ["anchor-lang/idl-build"]
+
+# NOTE: Anchor 0.32 line + ephemeral-rollups-sdk 0.18 anchor-compat +
+# ephemeral-vrf-sdk 0.18 (the 0.2 line was yanked on crates.io; SDK versions
+# are aligned 0.18.x). Verified against crates.io 15 Dec 2026.
+[dependencies]
+anchor-lang = { version = "0.32", features = ["init-if-needed"] }
+ephemeral-rollups-sdk = { version = "0.18", features = ["anchor-compat"] }
+ephemeral-vrf-sdk = { version = "0.18", features = ["anchor-compat"] }
