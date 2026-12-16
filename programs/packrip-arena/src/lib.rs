@@ -30,7 +30,7 @@ use ephemeral_vrf_sdk::instructions::{create_request_randomness_ix, RequestRando
 use ephemeral_vrf_sdk::types::SerializableAccountMeta;
 
 // Program id (devnet). Anchor.toml [programs.devnet] must match.
-declare_id!("5d8Bw8kcyeox8xpfz8jmZQQdwXv9EDC3B5J48i8mgXFy");
+declare_id!("CuZWWYFVAPnyFLvCXL45wnin4gLAS7J2W83opxaLpXNw");
 
 pub const CARDS_PER_PACK: usize = 5;
 /// Rarity weights per 10,000 rolls — published odds, exact integers.
