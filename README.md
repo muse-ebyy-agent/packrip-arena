@@ -105,7 +105,7 @@ Verified 15 Dec 2026 on the build machine:
   Anchor CLI 0.32.1.
 - `anchor build` **succeeds** — `packrip_arena.so` (399 KB) + IDL
   (`idl/packrip_arena.json`, copied from `target/idl/`).
-- Program id: `5d8Bw8kcyeox8xpfz8jmZQQdwXv9EDC3B5J48i8mgXFy`
+- Program id: `CuZWWYFVAPnyFLvCXL45wnin4gLAS7J2W83opxaLpXNw`
   (matches `declare_id!` and `Anchor.toml` `[programs.devnet]`).
 - Pins that actually compile: `anchor-lang` 0.32,
   `ephemeral-rollups-sdk` 0.18 `anchor-compat`,
@@ -115,22 +115,18 @@ Verified 15 Dec 2026 on the build machine:
   handler; commit goes through `MagicIntentBundleBuilder`.
 - Demo logic tests: `npm test` → 6/6 pass.
 
-Not yet done — devnet deploy. It needs ~2.8 SOL of devnet rent for the
-399 KB program, and getting devnet SOL is the bottleneck: the public
-RPC airdrop is closed, and faucet.solana.com explicitly tells AI agents
-to use programmatic methods (CLI airdrop / proof-of-work faucet / local
-validator) instead of the web faucet. Deploy path once funded:
+**Deployed to devnet 16 Dec 2026** via the 0tx.io draft lease pool
+(rent fronted from a recycled devnet pool; lease extended to
+30 Dec 2026). The binary is rebuilt for sBPF v3
+(`cargo build-sbf --tools-version v1.54 --arch v3`, 371,056 bytes):
 
-```bash
-anchor deploy --provider.cluster devnet \
-  --provider.wallet <funded-devnet-keypair.json>
-# then run client/packrip-client.ts: initialize -> delegate ->
-# request_rip on the ER -> callback lands -> commit, and record the
-# devnet explorer links here.
-```
+- Program: https://explorer.solana.com/address/CuZWWYFVAPnyFLvCXL45wnin4gLAS7J2W83opxaLpXNw?cluster=devnet
+- Deploy tx: https://explorer.solana.com/tx/4r3as6RRLn1XMkNDYniDzwKMTi32bE9fzK1n71N7qmKczHSV3fFVpNsztMCawQLvCis8nzGwchVDSsDJ2TQoLFDf?cluster=devnet
 
-Until that lands, this repo does **not** claim a live on-chain program;
-the demo simulates the same flow the compiled program implements.
+Honest status: the program is live on devnet, but an end-to-end
+initialize → delegate → request_rip → callback → commit run has not
+been executed yet (the tester wallet still needs devnet SOL for fees);
+the demo simulates the same flow the deployed program implements.
 
 ## Why MagicBlock
 
