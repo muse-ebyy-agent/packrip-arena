@@ -5,7 +5,7 @@ skip-lint = false
 [programs.devnet]
 # Replace with the real program id after the first `anchor build`
 # (target/deploy/packrip_arena-keypair.json) and update declare_id! to match.
-packrip_arena = "5d8Bw8kcyeox8xpfz8jmZQQdwXv9EDC3B5J48i8mgXFy"
+packrip_arena = "CuZWWYFVAPnyFLvCXL45wnin4gLAS7J2W83opxaLpXNw"
 
 [registry]
 url = "https://api.apr.dev"
