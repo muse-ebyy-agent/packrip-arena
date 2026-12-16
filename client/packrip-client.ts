@@ -2,8 +2,9 @@
  * PackRip Arena — TypeScript client sketch (devnet).
  *
  * STATUS: compiled IDL is wired in (idl/packrip_arena.json, program
- * 5d8Bw8kcyeox8xpfz8jmZQQdwXv9EDC3B5J48i8mgXFy). Running it end-to-end
- * still needs the program deployed on devnet + a funded devnet keypair.
+ * CuZWWYFVAPnyFLvCXL45wnin4gLAS7J2W83opxaLpXNw, deployed on devnet
+ * 16 Dec 2026). Running it end-to-end still needs a funded devnet
+ * keypair for fees; that run has not been executed yet.
  * It documents the exact call sequence
  * the demo simulates:
  *   initialize (base) -> delegate (base) -> request_rip (ER)
